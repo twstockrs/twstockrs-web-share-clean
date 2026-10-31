@@ -9,6 +9,7 @@ import {spawnSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {hash, walk, sourceEvidence} from '../scripts/release-policy.mjs';
 import {releaseTests} from '../scripts/release-tests.mjs';
+import {copyReleaseWeb} from '../scripts/release-web.mjs';
 const bundle = await build({stdin: {contents: "export * from './server/deliveryProtocol';export * from './server/hostProtocol';", resolveDir: process.cwd(), loader: 'ts'}, bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent'});
 const compiled = {exports: {}}; new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(createRequire(import.meta.url), compiled, compiled.exports); const m = compiled.exports;
 function area() {const root = mkdtempSync(path.join(tmpdir(), 'twrs-delivery-')); return {root, cleanup() {assert.equal(path.dirname(root), path.resolve(tmpdir())); assert(path.basename(root).startsWith('twrs-delivery-')); rmSync(root, {recursive: true, force: true});}};}
@@ -145,3 +146,28 @@ test('a successful test-runner exit with skipped, pending or empty tests is stil
 
 
 test('stopped-host preflight rejects unsafe Windows restore paths without creating or changing host files',()=>{const a=area();try{const f=fixture(a),short=target(a,f.archive),deep=path.join(a.root,'x'.repeat(150-a.root.length-1));assert(deep.startsWith(a.root+path.sep));renameSync(short,deep);const fingerprint=()=>walk(deep).map(n=>[n,hash(readFileSync(path.join(deep,n)))]),before=fingerprint();if(process.platform==='win32')assert.throws(()=>m.deploymentPreflight(f.archive,undefined,deep),e=>e.code==='WINDOWS_SQLITE_PATH_UNSAFE');else assert.equal(m.deploymentPreflight(f.archive,undefined,deep).status,'passed');assert.deepEqual(fingerprint(),before);}finally{a.cleanup();}});
+
+test('sample notes stay in source while release staging remains compatible with the existing file policy', () => {
+    const a=area();
+    try {
+        const web=path.join(a.root,'built-web'), stage=path.join(a.root,'release-stage');
+        put(path.join(web,'index.html'),'<!doctype html><title>Synthetic staging test</title>');
+        put(path.join(web,'samples/README.md'),'Synthetic sample format notes');
+        put(path.join(web,'samples/import-valid.json'),'{"dataset_kind":"test"}');
+        for(const name of m.requiredRuntime) put(path.join(stage,name),'/* synthetic runtime */');
+        copyReleaseWeb(web,path.join(stage,'web'));
+        const archive=path.join(a.root,'staged.twrsrelease');
+        m.writeRelease(stage,archive,'staging-test');
+        const manifest=m.inspectRelease(archive).manifest;
+        assert(manifest.files.some(file=>file.path==='web/samples/import-valid.json'));
+        assert(!manifest.files.some(file=>file.path.endsWith('.md')));
+        assert.equal(readFileSync(path.join(web,'samples/README.md'),'utf8'),'Synthetic sample format notes');
+        assert.equal(readFileSync(path.join(stage,'web/samples/import-valid.json'),'utf8'),'{"dataset_kind":"test"}');
+        // The documentation exception must not broaden what may enter a release.
+        put(path.join(web,'samples/private.md'),'Synthetic non-release note');
+        const rejected=path.join(a.root,'rejected-stage');
+        for(const name of m.requiredRuntime) put(path.join(rejected,name),'/* synthetic runtime */');
+        copyReleaseWeb(web,path.join(rejected,'web'));
+        assert.throws(()=>m.writeRelease(rejected,path.join(a.root,'rejected.twrsrelease'),'reject-test'),/不允許/);
+    } finally {a.cleanup();}
+});

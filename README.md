@@ -6,6 +6,14 @@
 
 此儲存庫保留網站原始碼、固定版本套件清單、執行與建置工具、正式主機交付時必須通過的測試，以及下列介面示意圖。階段報告、產品討論、已建置展示快照及 GitHub 自動交付工作流程不隨程式提供。
 
+## 最新更新：WebMCP（2026-10-31）
+
+WebMCP 工具保留 `read_twstockrs_demo_state` 與 `add_demo_stocks` 名稱，新增工具現在接受股票代號及目前目錄中的穩定 ID（可混用）。讀取說明會區分匯入來源 `source`、合成測試 `test` 及 DEMO；格式與工作台狀態錯誤提供 `error.code`／`error.message`，逐筆拒絕原因則放在 `rejected`。
+
+沿用同市場、Stock Move 及 Anonymous 5／Free 20／Pro 100 的限制；RS 計算、行情與帳號資料結構不變。工具只在支援 `document.modelContext.registerTool` 的瀏覽器環境註冊，一般介面仍可照常使用。
+
+更新前版本標籤為 [`pre-webmcp-20261031`](https://github.com/twstockrs/twstockrs-web-share-clean/tree/pre-webmcp-20261031)，新版為 [`webmcp-20261031`](https://github.com/twstockrs/twstockrs-web-share-clean/tree/webmcp-20261031)。既有提交歷史保留；已下載的舊版或既有本機主機不會因 GitHub 更新自動升級。詳見 [CHANGELOG](CHANGELOG.md) 與[升級說明](docs/UPGRADING.md)。
+
 ## 計算方法與原版 RRG／JdK 的差異
 
 TWStockRS 的實際行情運算使用自訂 **`rs_v1` 滾動標準化算法**。它採用相對強弱與動能的四象限視覺概念，**不是原版 JdK RS-Ratio／JdK RS-Momentum 的實作，也不宣稱數值等價**。本節描述啟用資料版本後的計算；內建 DEMO 路徑另為合成展示資料。
@@ -173,6 +181,14 @@ node delivery/TWStockRS-local.host.mjs run --root NEW_HOST_DIR
 TWStockRS is a local web application for Taiwan stock relative-strength and rotation analysis. It provides Stock Move, Sector Move, daily and weekly analysis, watchlists, saved views, account permissions, market-data versions, and backup/restore.
 
 This repository contains application source, locked package versions, run/build tools, tests required for a verified standalone-host delivery, and the interface illustrations below. Project reports, product discussions, built demo snapshots, and GitHub automated-delivery workflows are excluded.
+
+### Latest update: WebMCP (2026-10-31)
+
+The WebMCP tools keep the names `read_twstockrs_demo_state` and `add_demo_stocks`. The add tool now accepts stock codes and stable IDs from the current catalog, including mixed input. Descriptions distinguish imported `source`, synthetic `test`, and DEMO data. Invalid input or workspace state returns `error.code` / `error.message`; per-item rejection reasons appear in `rejected`.
+
+The same-market and Stock Move rules and Anonymous 5 / Free 20 / Pro 100 capacities remain in effect. RS calculations and market/account schemas are unchanged. Tools register only in browser environments supporting `document.modelContext.registerTool`; the ordinary interface remains usable.
+
+The preceding source is retained as [`pre-webmcp-20261031`](https://github.com/twstockrs/twstockrs-web-share-clean/tree/pre-webmcp-20261031), and this update as [`webmcp-20261031`](https://github.com/twstockrs/twstockrs-web-share-clean/tree/webmcp-20261031). Existing commit history is preserved. A GitHub update does not automatically upgrade downloaded copies or existing local hosts. See the [CHANGELOG](CHANGELOG.md) and [upgrade guide](docs/UPGRADING.md).
 
 ### Methodology and differences from RRG/JdK
 

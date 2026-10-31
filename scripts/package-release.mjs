@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, copyFileSync, cpSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, copyFileSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { randomUUID, createHash } from 'node:crypto';
 import path from 'node:path';
+import {copyReleaseWeb} from './release-web.mjs';
 const args = process.argv.slice(2), v = {};
 for (let n = 0; n < args.length; n += 2) {
     if (!['--out', '--id'].includes(args[n]) || !args[n + 1] || v[args[n]])
@@ -20,7 +21,7 @@ await import('vite').then(v => v.build());
 await import('./build-host.mjs');
 const stage = path.resolve('server-dist', 'release-stage-' + randomUUID());
 mkdirSync(path.join(stage, 'runtime'), { recursive: true });
-cpSync('dist', path.join(stage, 'web'), { recursive: true });
+copyReleaseWeb('dist', path.join(stage, 'web'));
 for (const name of ['serve', 'data', 'accounts', 'backup'])
     copyFileSync('server-dist/host-runtime/' + name + '.mjs', path.join(stage, 'runtime', name + '.mjs'));
 mkdirSync(path.dirname(output), { recursive: true });
